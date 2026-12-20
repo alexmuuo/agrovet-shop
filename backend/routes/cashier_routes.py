@@ -17,6 +17,10 @@ from models.stock_movement import StockMovement
 from models.branch import Branch
 from models.branch_product_stock import BranchProductStock
 from models.stock_batch import StockBatch
+from services.online_order_stock import (
+    OnlineStockError,
+    release_online_stock,
+)
 
 from admin_auth import admin_required
 
@@ -1072,6 +1076,28 @@ def update_cashier_order_status(order_id):
             ).order_by(
                 OrderItem.id.asc()
             ).all()
+
+            if order.stock_branch_id is not None:
+                # Online order: return the stock to the branch it was
+                # taken from.
+                try:
+                    release_online_stock(
+                        order.stock_branch_id,
+                        order_items,
+                    )
+                except OnlineStockError as exc:
+                    db.session.rollback()
+
+                    return jsonify({
+                        "status": "error",
+                        "message": str(exc),
+                    }), 409
+
+                # Nothing was taken from general inventory, so the
+                # general-inventory restore below must not run. It
+                # applies only to orders placed before online orders
+                # were fulfilled from a branch.
+                order_items = []
 
             product_ids = sorted({
                 item.product_id

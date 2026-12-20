@@ -10,6 +10,10 @@ from models.customer import Customer
 from models.product import Product
 from models.order import Order, OrderItem
 from models.notification import Notification
+from services.online_order_stock import (
+    OnlineStockError,
+    reserve_online_stock,
+)
 
 
 # ============================================================
@@ -387,20 +391,6 @@ def create_order():
                     400
                 )
 
-            if product.stock < quantity:
-                product_name = product.name
-                available = product.stock
-
-                db.session.rollback()
-
-                return error_response(
-                    (
-                        f"Not enough stock for {product_name}. "
-                        f"Available: {available}."
-                    ),
-                    400
-                )
-
             price = validate_order_total(
                 product.price
             )
@@ -431,6 +421,20 @@ def create_order():
             })
 
         # ----------------------------------------------------
+        # CHECK AND DEDUCT STOCK FROM THE ONLINE ORDER BRANCH
+        # ----------------------------------------------------
+        #
+        # Online pickup and delivery orders are fulfilled from one
+        # branch (branch 2 by default). Stock is deducted when the
+        # order is placed and returned if the order is cancelled.
+        # ----------------------------------------------------
+
+        stock_branch_id = reserve_online_stock(
+            requested_quantities,
+            products_by_id
+        )
+
+        # ----------------------------------------------------
         # CREATE ORDER
         # ----------------------------------------------------
 
@@ -450,18 +454,15 @@ def create_order():
             payment_method=payment_method,
             notes=notes.strip() if notes else None,
             total=total,
-            status="pending"
+            status="pending",
+            stock_branch_id=stock_branch_id
         )
 
         db.session.add(order)
         db.session.flush()
 
         # ----------------------------------------------------
-        # CREATE ORDER ITEMS AND DEDUCT STOCK
-        # ----------------------------------------------------
-        #
-        # Preserve the current application's behaviour:
-        # stock is reserved/deducted when an order is placed.
+        # CREATE ORDER ITEMS
         # ----------------------------------------------------
 
         for item in order_items:
@@ -477,8 +478,6 @@ def create_order():
             )
 
             db.session.add(order_item)
-
-            product.stock -= quantity
 
         # ----------------------------------------------------
         # CREATE CUSTOMER NOTIFICATION
@@ -510,6 +509,12 @@ def create_order():
             "message": "Order created successfully",
             "order": order.to_dict()
         }), 201
+
+    except OnlineStockError as exc:
+
+        db.session.rollback()
+
+        return error_response(str(exc), 400)
 
     except Exception:
 

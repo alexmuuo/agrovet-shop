@@ -95,6 +95,19 @@ class Order(db.Model):
     )
 
     # --------------------------------------------------------
+    # STOCK SOURCE
+    # --------------------------------------------------------
+    # Branch whose stock this order was taken from. NULL for orders
+    # placed before online orders were fulfilled from a branch; those
+    # were taken from general inventory (Product.stock).
+
+    stock_branch_id = db.Column(
+        db.Integer,
+        db.ForeignKey("branches.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
+    # --------------------------------------------------------
     # DELIVERY MANAGEMENT
     # --------------------------------------------------------
 

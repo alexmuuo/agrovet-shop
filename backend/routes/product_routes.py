@@ -15,6 +15,7 @@ from models.product import Product
 from models.branch import Branch
 from models.branch_product_stock import BranchProductStock
 from admin_auth import admin_required
+from services.online_order_stock import get_online_stock_levels
 
 
 product_bp = Blueprint("product_bp", __name__)
@@ -345,11 +346,36 @@ def get_product_image(filename):
 # GET ALL ACTIVE PRODUCTS — PUBLIC
 # ============================================================
 
+def apply_online_stock(product_dicts):
+    """
+    Replace each product's "stock" with what online orders can actually
+    buy: the quantity held by the branch that fulfils online orders.
+
+    Only used when the storefront asks for it (?channel=online). Admin
+    screens keep receiving general inventory in "stock".
+    """
+
+    if not product_dicts:
+        return
+
+    levels = get_online_stock_levels(
+        [product["id"] for product in product_dicts]
+    )
+
+    for product in product_dicts:
+        product["stock"] = float(levels.get(product["id"], 0))
+
+
 @product_bp.route("/api/products", methods=["GET"])
 def get_products():
     products = Product.query.filter_by(is_active=True).all()
 
-    return jsonify([product.to_dict() for product in products])
+    data = [product.to_dict() for product in products]
+
+    if request.args.get("channel") == "online":
+        apply_online_stock(data)
+
+    return jsonify(data)
 
 
 # ============================================================
@@ -366,7 +392,12 @@ def get_product(product_id):
             "message": "Product not found.",
         }), 404
 
-    return jsonify(product.to_dict())
+    data = product.to_dict()
+
+    if request.args.get("channel") == "online":
+        apply_online_stock([data])
+
+    return jsonify(data)
 
 
 # ============================================================

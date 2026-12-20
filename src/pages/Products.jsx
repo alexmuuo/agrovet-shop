@@ -519,7 +519,11 @@ function Products() {
       setError("");
 
       try {
-        const response = await api.get("/products");
+        // channel=online: show stock from the branch that fulfils
+        // online orders, so what is listed can actually be ordered.
+        const response = await api.get("/products", {
+          params: { channel: "online" },
+        });
 
         const data = response.data;
 

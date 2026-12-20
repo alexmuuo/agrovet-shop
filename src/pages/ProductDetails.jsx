@@ -707,7 +707,11 @@ function ProductDetails() {
       setAddedToCart(false);
 
       try {
-        const response = await api.get(`/products/${id}`);
+        // channel=online: show stock from the branch that fulfils
+        // online orders, so what is listed can actually be ordered.
+        const response = await api.get(`/products/${id}`, {
+          params: { channel: "online" },
+        });
 
         if (!cancelled) {
           setProduct(response.data);
