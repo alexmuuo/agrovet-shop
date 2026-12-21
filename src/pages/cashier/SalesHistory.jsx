@@ -71,15 +71,12 @@ fetchSales(1);
 const handleFilter = (event) => {
 event.preventDefault();
 
-```
 if (startDate && endDate && startDate > endDate) {
   setError("The start date cannot be after the end date.");
   return;
 }
 
 fetchSales(1, { startDate, endDate });
-```
-
 };
 
 const clearFilters = () => {

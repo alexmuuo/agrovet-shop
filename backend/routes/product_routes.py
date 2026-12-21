@@ -15,7 +15,10 @@ from models.product import Product
 from models.branch import Branch
 from models.branch_product_stock import BranchProductStock
 from admin_auth import admin_required
-from services.online_order_stock import get_online_stock_levels
+from services.online_order_stock import (
+    get_online_stock_levels,
+    online_branch_is_available,
+)
 
 
 product_bp = Blueprint("product_bp", __name__)
@@ -348,22 +351,42 @@ def get_product_image(filename):
 
 def apply_online_stock(product_dicts):
     """
-    Replace each product's "stock" with what online orders can actually
-    buy: the quantity held by the branch that fulfils online orders.
+    Return the products the online shop should list, each with "stock" set
+    to what online orders can actually buy: the quantity held by the branch
+    that fulfils online orders.
+
+    Only products that branch has a stock row for (even at 0) are listed.
+    The live data keeps a separate product row per branch, so listing every
+    row would show the other branches' copies as permanently out of stock
+    next to the real ones. If the online branch is missing or inactive,
+    nothing can be ordered, so everything is listed as out of stock.
 
     Only used when the storefront asks for it (?channel=online). Admin
     screens keep receiving general inventory in "stock".
     """
 
     if not product_dicts:
-        return
+        return product_dicts
+
+    if not online_branch_is_available():
+        for product in product_dicts:
+            product["stock"] = 0.0
+
+        return product_dicts
 
     levels = get_online_stock_levels(
         [product["id"] for product in product_dicts]
     )
 
-    for product in product_dicts:
-        product["stock"] = float(levels.get(product["id"], 0))
+    listed = [
+        product for product in product_dicts
+        if product["id"] in levels
+    ]
+
+    for product in listed:
+        product["stock"] = float(levels[product["id"]])
+
+    return listed
 
 
 @product_bp.route("/api/products", methods=["GET"])
@@ -373,7 +396,7 @@ def get_products():
     data = [product.to_dict() for product in products]
 
     if request.args.get("channel") == "online":
-        apply_online_stock(data)
+        data = apply_online_stock(data)
 
     return jsonify(data)
 
@@ -395,7 +418,15 @@ def get_product(product_id):
     data = product.to_dict()
 
     if request.args.get("channel") == "online":
-        apply_online_stock([data])
+        listed = apply_online_stock([data])
+
+        if not listed:
+            return jsonify({
+                "status": "error",
+                "message": "Product not found.",
+            }), 404
+
+        data = listed[0]
 
     return jsonify(data)
 

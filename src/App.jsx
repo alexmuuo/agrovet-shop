@@ -167,8 +167,11 @@ return (
         path="/admin/branches"
         element={<Branches />}
       />
+      <Route
+        path="/admin/pos-sales"
+        element={<POSSales />}
+      />
     </Route>
-    <Route path="/admin/pos-sales" element={<POSSales />} />
 
     {/* CASHIER LOGIN */}
     <Route

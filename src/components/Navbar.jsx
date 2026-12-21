@@ -120,7 +120,10 @@ function Navbar() {
 
     const loadCategories = async () => {
       try {
-        const response = await api.get("/products");
+        // channel=online: categories of what the online shop lists.
+        const response = await api.get("/products", {
+          params: { channel: "online" },
+        });
 
         if (cancelled || !Array.isArray(response.data)) {
           return;

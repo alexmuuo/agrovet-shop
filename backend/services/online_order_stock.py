@@ -71,6 +71,14 @@ def _to_decimal(value):
     return Decimal(str(value if value is not None else "0"))
 
 
+def online_branch_is_available():
+    """True when the online order branch exists and is active."""
+
+    branch = db.session.get(Branch, get_online_branch_id())
+
+    return branch is not None and bool(branch.is_active)
+
+
 def get_online_stock_levels(product_ids=None):
     """
     Return {product_id: quantity} available to online orders.
