@@ -49,6 +49,19 @@ if DATABASE_URL.startswith("postgres://"):
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+# On Vercel every invocation can run in a fresh, short-lived instance, so a
+# connection pool kept inside the process only leaks connections to the
+# database. Open a connection per request and close it afterwards instead
+# (use the Supabase pooler URL in DATABASE_URL). Elsewhere (Render, local
+# development) keep SQLAlchemy's normal pool.
+if os.getenv("VERCEL"):
+    from sqlalchemy.pool import NullPool
+
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "poolclass": NullPool,
+        "connect_args": {"connect_timeout": 10},
+    }
+
 
 # --------------------------------------------------
 # EMAIL CONFIGURATION — GMAIL SMTP
