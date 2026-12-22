@@ -152,7 +152,7 @@ class StockBatch(db.Model):
             "reference": self.reference,
             "notes": self.notes,
             "created_at": (
-                self.created_at.isoformat()
+                self.created_at.isoformat() + "Z"
                 if self.created_at else None
             )
         }

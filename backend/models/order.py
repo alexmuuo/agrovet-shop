@@ -201,7 +201,7 @@ class Order(db.Model):
             ],
 
             "created_at": (
-                self.created_at.isoformat()
+                self.created_at.isoformat() + "Z"
                 if self.created_at
                 else None
             ),

@@ -72,7 +72,7 @@ class CashCollection(db.Model):
             "confirmed_by": self.confirmed_by,
             "notes": self.notes,
             "created_at": (
-                self.created_at.isoformat()
+                self.created_at.isoformat() + "Z"
                 if self.created_at
                 else None
             )

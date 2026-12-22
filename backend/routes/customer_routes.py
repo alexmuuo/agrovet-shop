@@ -261,34 +261,28 @@ def create_or_get_customer():
 
         if customer:
 
-            # Prevent assigning an email already owned
-            # by another customer.
-            if email:
-                email_owner = Customer.query.filter(
-                    db.func.lower(Customer.email) == email,
-                    Customer.id != customer.id
-                ).first()
-
-                if email_owner:
-                    return jsonify({
-                        "status": "error",
-                        "message": (
-                            "This email is already registered "
-                            "to another customer."
-                        )
-                    }), 400
-
-            customer.name = name
-
-            if email:
-                customer.email = email
-
-            db.session.commit()
-
+            # SECURITY: this endpoint is public and unauthenticated,
+            # and a phone number is not a secret. For an existing
+            # customer we therefore:
+            #
+            #   * never overwrite the stored name or email (that
+            #     would let anyone attach their own email to
+            #     someone else's account and then use
+            #     /forgot-password to take it over), and
+            #   * never return the stored contact details (that
+            #     would leak them to anyone who knows the phone).
+            #
+            # Only the id and the details the caller just supplied
+            # are echoed back. The guest flow only needs the id.
             return jsonify({
                 "status": "success",
                 "message": "Customer found.",
-                "customer": customer.to_dict()
+                "customer": {
+                    "id": customer.id,
+                    "name": name,
+                    "phone": customer.phone,
+                    "email": email
+                }
             }), 200
 
         # -------------------------------------------------

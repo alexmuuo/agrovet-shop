@@ -504,10 +504,29 @@ def create_order():
 
         db.session.commit()
 
+        order_payload = order.to_dict()
+
+        # SECURITY: this endpoint is public. A customer id or a
+        # phone number can match an existing account, so never echo
+        # the stored customer record back. Return the contact details
+        # the caller supplied for this checkout instead.
+        order_payload["customer"] = {
+            "id": customer.id,
+            "name": (
+                str(customer_data.get("name") or "").strip()
+                or None
+            ),
+            "phone": phone,
+            "email": (
+                str(customer_data.get("email") or "").strip()
+                or None
+            )
+        }
+
         return jsonify({
             "status": "success",
             "message": "Order created successfully",
-            "order": order.to_dict()
+            "order": order_payload
         }), 201
 
     except OnlineStockError as exc:
