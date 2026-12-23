@@ -14,7 +14,7 @@ from extensions import db
 from models.product import Product
 from models.branch import Branch
 from models.branch_product_stock import BranchProductStock
-from admin_auth import admin_required
+from admin_auth import admin_required, request_has_valid_admin_token
 from services.online_order_stock import (
     get_online_stock_levels,
     online_branch_is_available,
@@ -44,8 +44,18 @@ ALLOWED_IMAGE_MIMETYPES = {
 }
 
 
+class ImageStorageUnavailable(Exception):
+    """Uploaded images cannot be stored on this server."""
+
+
 def ensure_image_directory():
     PRODUCT_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+IMAGE_STORAGE_UNAVAILABLE_MESSAGE = (
+    "Photo uploads are not available on this server. "
+    "Save the product without a photo, or paste an image link instead."
+)
 
 
 def validate_image_file(file):
@@ -99,14 +109,18 @@ def validate_image_file(file):
 
 
 def save_product_image(file):
-    ensure_image_directory()
-
     original_name = secure_filename(file.filename)
     extension = original_name.rsplit(".", 1)[1].lower()
     unique_filename = f"{uuid.uuid4().hex}.{extension}"
 
     destination = PRODUCT_IMAGE_DIR / unique_filename
-    file.save(str(destination))
+
+    try:
+        ensure_image_directory()
+        file.save(str(destination))
+    except OSError as exc:
+        # Serverless hosts such as Vercel have a read-only disk.
+        raise ImageStorageUnavailable(str(exc)) from exc
 
     return f"/api/product-images/{unique_filename}"
 
@@ -349,6 +363,22 @@ def get_product_image(filename):
 # GET ALL ACTIVE PRODUCTS — PUBLIC
 # ============================================================
 
+def hide_cost_unless_admin(product_dicts):
+    """
+    Remove the buying price (the shop's cost) from product dictionaries
+    unless the request carries a valid admin token. The product list is
+    public, so customers must never receive the cost of an item.
+    """
+
+    if request_has_valid_admin_token():
+        return product_dicts
+
+    for product in product_dicts:
+        product.pop("buying_price", None)
+
+    return product_dicts
+
+
 def apply_online_stock(product_dicts):
     """
     Return the products the online shop should list, each with "stock" set
@@ -398,7 +428,7 @@ def get_products():
     if request.args.get("channel") == "online":
         data = apply_online_stock(data)
 
-    return jsonify(data)
+    return jsonify(hide_cost_unless_admin(data))
 
 
 # ============================================================
@@ -428,7 +458,7 @@ def get_product(product_id):
 
         data = listed[0]
 
-    return jsonify(data)
+    return jsonify(hide_cost_unless_admin([data])[0])
 
 
 # ============================================================
@@ -609,6 +639,16 @@ def create_product():
             },
         }), 201
 
+    except ImageStorageUnavailable:
+        db.session.rollback()
+
+        logger.warning("Product image upload failed: storage is read-only.")
+
+        return jsonify({
+            "status": "error",
+            "message": IMAGE_STORAGE_UNAVAILABLE_MESSAGE,
+        }), 503
+
     except IntegrityError:
         db.session.rollback()
 
@@ -783,6 +823,16 @@ def update_product(product_id):
             "message": "Product updated successfully.",
             "product": product.to_dict(),
         }), 200
+
+    except ImageStorageUnavailable:
+        db.session.rollback()
+
+        logger.warning("Product image upload failed: storage is read-only.")
+
+        return jsonify({
+            "status": "error",
+            "message": IMAGE_STORAGE_UNAVAILABLE_MESSAGE,
+        }), 503
 
     except IntegrityError:
         db.session.rollback()

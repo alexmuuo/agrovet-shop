@@ -39,7 +39,21 @@ const isProductMutation =
 const isCashierCreation =
   cleanUrl === "/cashier/create" && method === "post";
 
-if (isAdminRoute || isProductMutation || isCashierCreation) {
+// The product list hides cost prices from the public. Admin screens read
+// it too, so send the admin token with product reads. Storefront requests
+// (channel=online) never carry it.
+const isAdminProductRead =
+  /^\/products(?:\/|$)/.test(cleanUrl) &&
+  method === "get" &&
+  config.params?.channel !== "online" &&
+  !/[?&]channel=online(?:&|$)/.test(url);
+
+if (
+  isAdminRoute ||
+  isProductMutation ||
+  isCashierCreation ||
+  isAdminProductRead
+) {
   const adminToken = localStorage.getItem("adminToken");
 
   if (adminToken) {

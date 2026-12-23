@@ -474,7 +474,10 @@ def create_order():
                 order_id=order.id,
                 product_id=product.id,
                 quantity=quantity,
-                price=item["price"]
+                price=item["price"],
+                # Snapshot of the cost at the time of sale so profit
+                # reports can calculate this order's margin later.
+                buying_price=product.buying_price
             )
 
             db.session.add(order_item)

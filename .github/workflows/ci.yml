@@ -46,3 +46,38 @@ jobs:
 
       - name: Compile backend modules
         run: python -m compileall -q backend api
+
+      - name: Check pyproject.toml and requirements.txt list the same packages
+        run: |
+          python - <<'PY'
+          import re
+          import tomllib
+
+          def names(lines):
+              found = set()
+              for line in lines:
+                  line = line.strip()
+                  if not line or line.startswith("#"):
+                      continue
+                  found.add(re.split(r"[<>=!~\[ ]", line, maxsplit=1)[0].lower().replace("_", "-"))
+              return found
+
+          with open("pyproject.toml", "rb") as f:
+              declared = names(tomllib.load(f)["project"]["dependencies"])
+
+          with open("requirements.txt") as f:
+              pinned = names(f)
+
+          # gunicorn is only for hosts that run their own web server.
+          pinned.discard("gunicorn")
+
+          problems = []
+          if pinned - declared:
+              problems.append("missing from pyproject.toml: " + ", ".join(sorted(pinned - declared)))
+          if declared - pinned:
+              problems.append("missing from requirements.txt: " + ", ".join(sorted(declared - pinned)))
+
+          if problems:
+              raise SystemExit("Dependency lists differ - " + "; ".join(problems))
+          print("pyproject.toml and requirements.txt are in sync")
+          PY

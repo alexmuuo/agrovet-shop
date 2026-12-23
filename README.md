@@ -1,16 +1,69 @@
-# React + Vite
+# Headmaster Liquors (agrovet-shop)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Online shop, cashier POS and admin back office for a Kenyan shop.
 
-Currently, two official plugins are available:
+- **Frontend:** React 19 + Vite, in `src/`.
+- **Backend:** Flask + SQLAlchemy, in `backend/`.
+- **Database:** Postgres on Supabase.
+- **Hosting:** everything is deployed from this repository to one Vercel project.
+  The website is served as static files and the API runs as a Vercel function
+  (`api/index.py`, which loads `backend/app.py`) on the **same domain** under `/api`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How deployment works
 
-## React Compiler
+Every push to `main` deploys to production. Every other branch gets a preview
+deployment with its own URL, which also serves the API.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Piece | File |
+| --- | --- |
+| Routes `/api/*` to the function, bundles `backend/`, sets the region (Dublin, next to the database) and a 60 second limit | `vercel.json` |
+| Function entrypoint | `api/index.py` |
+| Python packages for the function | `pyproject.toml` (**not** `requirements.txt`) |
+| Frontend API address (`/api`, override with `VITE_API_URL`) | `src/api/config.js` |
 
-## Expanding the ESLint configuration
+Keep `pyproject.toml` and `requirements.txt` in sync. CI fails if they differ.
+Forgetting to list a package in `pyproject.toml` makes the API crash on its
+first request.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Environment variables (Vercel project settings)
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Supabase Postgres. Use the **pooler** connection string, not the direct one |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOKEN_SECRET` | Single admin account |
+| `CASHIER_TOKEN_SECRET`, `CUSTOMER_TOKEN_SECRET` | Signing keys for cashier and customer sessions |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER` | Outgoing email (password reset) |
+| `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_URL` | M-Pesa. The callback URL must be `https://<your domain>/api/payments/callback` |
+| `FRONTEND_URL` | Base address used in password reset links |
+| `ONLINE_ORDER_BRANCH_ID` | Optional. Branch whose stock online orders use. Defaults to `2` |
+
+## Known limits on Vercel
+
+- **Product photo uploads:** the function's disk is read-only, so uploading a
+  photo returns a clear "not available" message. Paste an image link instead, or
+  add object storage (for example Supabase Storage) later.
+- **Function time limit:** 60 seconds per request.
+- **Runtime logs:** the Hobby plan keeps one hour.
+
+## Database changes
+
+Schema changes are plain SQL files in `backend/migrations/manual/`. Run each one
+on the Supabase project before deploying code that needs it.
+
+## Local development
+
+```bash
+npm install
+npm run dev          # site on http://localhost:5173
+```
+
+`/api` requests are proxied to the live site. To use a local Flask server
+instead, create `.env.local` with `VITE_DEV_API_PROXY=http://127.0.0.1:5000`,
+put the backend variables in `backend/.env` and run `python backend/app.py`.
+
+## Checks
+
+```bash
+npm run build
+python -m compileall -q backend api
+```
