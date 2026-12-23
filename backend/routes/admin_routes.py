@@ -5085,6 +5085,29 @@ def parse_transfer_quantity(value):
     return quantity
 
 
+def normalize_item_name(name):
+    """Compare item names ignoring case and extra spaces."""
+    return " ".join(str(name or "").split()).casefold()
+
+
+def find_same_item_row(rows, product_id, product_name):
+    """
+    rows: (product_id, product_name, quantity) for every active product the
+    branch already stocks.
+
+    Return the first row that is a DIFFERENT product record for the same
+    item name, or None. Used to stop a transfer from giving a branch a second
+    row for an item it already carries.
+    """
+    wanted = normalize_item_name(product_name)
+
+    for row_id, row_name, quantity in rows:
+        if row_id != product_id and normalize_item_name(row_name) == wanted:
+            return row_id, row_name, quantity
+
+    return None
+
+
 def generate_transfer_reference():
     timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
     unique_part = uuid.uuid4().hex[:8].upper()
@@ -5599,6 +5622,41 @@ def create_stock_transfer():
                 .first()
             )
             if destination_stock is None:
+                # The destination branch has no row for this product. If it
+                # already carries the same item under another product record,
+                # creating a second row would show the item twice in that
+                # branch and split its stock, so ask for the existing one.
+                destination_rows = (
+                    db.session.query(
+                        Product.id,
+                        Product.name,
+                        BranchProductStock.quantity
+                    )
+                    .join(
+                        BranchProductStock,
+                        BranchProductStock.product_id == Product.id
+                    )
+                    .filter(
+                        BranchProductStock.branch_id == destination_branch_id,
+                        Product.is_active.is_(True)
+                    )
+                    .all()
+                )
+                same_item = find_same_item_row(
+                    destination_rows,
+                    destination_product_id,
+                    destination_product.name
+                )
+                if same_item is not None:
+                    raise ValueError(
+                        f"{destination_branch.name} already stocks "
+                        f"'{same_item[1]}' (product ID {same_item[0]}, "
+                        f"stock {Decimal(str(same_item[2] or 0)):.3f}). "
+                        f"Select that product as the destination for "
+                        f"'{source_product.name}' instead of creating a "
+                        f"second entry. No transfer changes were saved."
+                    )
+
                 destination_stock = BranchProductStock(
                     branch_id=destination_branch_id,
                     product_id=destination_product_id,

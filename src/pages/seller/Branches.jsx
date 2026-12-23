@@ -54,6 +54,25 @@ const emptyTransferItem = () => ({
   quantity: "",
 });
 
+const normalizeItemName = (name) =>
+  String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+// Pick the destination product for a source product: the product with the
+// same name that the destination branch already stocks, so a transfer never
+// creates a second row for the same item. Returns "" when nothing matches
+// and the admin has to choose.
+const suggestDestinationId = (sourceProduct, destinationProducts) => {
+  if (!sourceProduct) return "";
+  const wanted = normalizeItemName(sourceProduct.name);
+  const matches = destinationProducts.filter((p) => normalizeItemName(p.name) === wanted);
+  const stocked = matches.filter((p) => p.has_stock_record);
+  const chosen = stocked.length > 0 ? [...stocked] : matches.length === 1 ? [...matches] : [];
+  if (chosen.length === 0) return "";
+  const stockOf = (p) => Number(p.quantity ?? p.branch_stock ?? 0);
+  chosen.sort((a, b) => stockOf(b) - stockOf(a));
+  return String(chosen[0].product_id ?? chosen[0].id);
+};
+
 const getList = (response, key) => {
   if (Array.isArray(response?.data)) return response.data;
   if (Array.isArray(response?.data?.[key])) return response.data[key];
@@ -278,8 +297,36 @@ function Branches() {
   }, [activeTab, loadTransferHistory]);
 
   const updateTransferItem = (index, field, value) => {
-    setTransferItems((items) => items.map((item, i) => i === index ? { ...item, [field]: value } : item));
+    setTransferItems((items) => items.map((item, i) => {
+      if (i !== index) return item;
+      const next = { ...item, [field]: value };
+      if (field === "product_id") {
+        // Choosing a source product also selects the matching destination
+        // product, so the item is not duplicated in the destination branch.
+        const source = sourceProducts.find((p) => String(p.product_id ?? p.id) === String(value));
+        next.destination_product_id = suggestDestinationId(source, destinationProducts);
+      }
+      return next;
+    }));
   };
+
+  // When the destination list (re)loads, fill in destination products for
+  // lines that already have a source product but no destination yet.
+  useEffect(() => {
+    if (!destinationProducts.length || !sourceProducts.length) return;
+    setTransferItems((items) => {
+      let changed = false;
+      const next = items.map((item) => {
+        if (!item.product_id || item.destination_product_id) return item;
+        const source = sourceProducts.find((p) => String(p.product_id ?? p.id) === String(item.product_id));
+        const suggestion = suggestDestinationId(source, destinationProducts);
+        if (!suggestion) return item;
+        changed = true;
+        return { ...item, destination_product_id: suggestion };
+      });
+      return changed ? next : items;
+    });
+  }, [destinationProducts, sourceProducts]);
 
   const addTransferItem = () => setTransferItems((items) => [...items, emptyTransferItem()]);
 
@@ -590,7 +637,7 @@ function Branches() {
                             {destinationProducts.map((product) => {
                               const id = product.product_id ?? product.id;
                               const quantity = Number(product.quantity ?? product.branch_stock ?? 0);
-                              return <option key={id} value={String(id)}>{product.name} — current stock {formatQuantity(quantity)}</option>;
+                              return <option key={id} value={String(id)}>{product.name} — {product.has_stock_record ? `current stock ${formatQuantity(quantity)}` : "not stocked here"}</option>;
                             })}
                           </select>
                         </td>
