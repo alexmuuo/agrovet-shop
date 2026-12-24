@@ -37,6 +37,15 @@ first request.
 | `FRONTEND_URL` | Base address used in password reset links |
 | `ONLINE_ORDER_BRANCH_ID` | Optional. Branch whose stock online orders use. Defaults to `2` |
 
+## Seasonal theme
+
+The storefront wears a Christmas theme (garland, snow, red and green accents)
+from 1 December to 6 January and returns to normal by itself afterwards. The
+code is in `src/theme/`. To force it on or off, set `VITE_SEASON_THEME` to `on`
+or `off` in the Vercel project's environment variables and redeploy. Staff
+screens only get a thin candy-cane stripe under the navbar, and there is no
+snow on the admin, cashier or checkout pages.
+
 ## Known limits on Vercel
 
 - **Product photo uploads:** the function's disk is read-only, so uploading a

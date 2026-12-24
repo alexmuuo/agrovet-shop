@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { STORE_NAME } from "../config/store";
 import { useCart } from "../context/CartContext";
 import api from "../api/api";
+import { isChristmasSeason } from "../theme/season";
 
 function Navbar() {
   const { cartCount } = useCart();
@@ -401,8 +402,14 @@ function Navbar() {
       <div className="hm-top-strip">
         <div className="hm-top-strip-inner">
           <span>
-            <i className="bi bi-award me-2"></i>
-            Quality drinks. Memorable moments.
+            <i
+              className={`bi ${
+                isChristmasSeason() ? "bi-gift" : "bi-award"
+              } me-2`}
+            ></i>
+            {isChristmasSeason()
+              ? "Merry Christmas & Happy New Year!"
+              : "Quality drinks. Memorable moments."}
           </span>
 
           <span className="hm-responsible-note">

@@ -18,6 +18,7 @@ import ResetPassword from "./pages/ResetPassword";
 import Navbar from "./components/Navbar";
 import AdminNavbar from "./components/AdminNavbar";
 import CashierNavbar from "./components/CashierNavbar";
+import SeasonalDecor from "./theme/SeasonalDecor";
 
 // Admin pages
 import AdminDashboard from "./pages/AdminDashboard";
@@ -77,6 +78,8 @@ const showCustomerNavbar =
 
 return (
 <>
+<SeasonalDecor />
+
 {/* Navigation */}
 {showAdminNavbar ? ( <AdminNavbar />
 ) : isCashierPage ? ( <CashierNavbar />
