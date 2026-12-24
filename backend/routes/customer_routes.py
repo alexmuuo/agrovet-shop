@@ -177,12 +177,12 @@ def send_password_reset_email(customer, reset_url):
         )
 
     message = Message(
-        subject="Reset Your Agrovet Account Password",
+        subject="Reset Your Headmaster Liquors Account Password",
         recipients=[customer.email],
         body=(
             f"Hello {customer.name},\n\n"
-            "We received a request to reset your Agrovet "
-            "account password.\n\n"
+            "We received a request to reset your Headmaster "
+            "Liquors account password.\n\n"
             "Use the following link to choose a new password:\n\n"
             f"{reset_url}\n\n"
             "This link expires in 30 minutes and can only "
@@ -192,7 +192,7 @@ def send_password_reset_email(customer, reset_url):
             "you can safely ignore this email.\n\n"
             "For your security, do not share this link "
             "with anyone.\n\n"
-            "Agrovet Team"
+            "Headmaster Liquors Team"
         ),
     )
 

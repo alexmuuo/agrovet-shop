@@ -220,7 +220,7 @@ app.register_blueprint(cashier_stock_receiving_bp)
 @app.route("/")
 def home():
     return jsonify({
-        "message": "Agrovet API is running."
+        "message": "Headmaster Liquors API is running."
     })
 
 
@@ -228,7 +228,7 @@ def home():
 def health():
     return jsonify({
         "status": "ok",
-        "message": "Agrovet backend is healthy."
+        "message": "Headmaster Liquors backend is healthy."
     })
 
 

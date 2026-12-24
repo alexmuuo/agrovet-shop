@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api/api";
 
-function AskAgrovet() {
+function AskHeadmaster() {
   const [customer, setCustomer] = useState(null);
   const [messages, setMessages] = useState([]);
 
@@ -336,7 +336,7 @@ function AskAgrovet() {
         // This legacy flow is for guests only. Do not overwrite
         // the authenticated customer's session.
         localStorage.setItem(
-          "agrovet_customer",
+          "headmaster_customer",
           JSON.stringify(currentCustomer)
         );
 
@@ -619,4 +619,4 @@ function AskAgrovet() {
   );
 }
 
-export default AskAgrovet;
+export default AskHeadmaster;

@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 // Customer pages
 import Home from "./pages/Home";
@@ -8,7 +8,7 @@ import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import BackendTest from "./pages/BackendTest";
-import AskAgrovet from "./pages/AskAgrovet";
+import AskHeadmaster from "./pages/AskHeadmaster";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -96,7 +96,12 @@ return (
       element={<OrderConfirmation />}
     />
     <Route path="/backend-test" element={<BackendTest />} />
-    <Route path="/ask-agrovet" element={<AskAgrovet />} />
+    <Route path="/ask-headmaster" element={<AskHeadmaster />} />
+    {/* Old link, kept so bookmarks and sent links still work. */}
+    <Route
+      path="/ask-agrovet"
+      element={<Navigate to="/ask-headmaster" replace />}
+    />
 
     {/* CUSTOMER AUTHENTICATION */}
     <Route path="/login" element={<Login />} />

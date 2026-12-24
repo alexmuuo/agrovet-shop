@@ -533,8 +533,8 @@ function Navbar() {
 
               {/* CUSTOMER HELP / MESSAGES */}
               <Link
-                className={`${navLinkClass("/ask-agrovet")} hm-help-link`}
-                to="/ask-agrovet"
+                className={`${navLinkClass("/ask-headmaster")} hm-help-link`}
+                to="/ask-headmaster"
                 aria-label={
                   customer && unreadMessageCount > 0
                     ? `Customer help, ${unreadMessageCount} unread messages`

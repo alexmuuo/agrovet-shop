@@ -4,16 +4,21 @@ const CartContext = createContext();
 
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState(() => {
-    const savedCart = localStorage.getItem("agrovetCart");
+    // "agrovetCart" is the pre-rename key; read it once so carts
+    // saved before the rename are not lost.
+    const savedCart =
+      localStorage.getItem("headmasterCart") ||
+      localStorage.getItem("agrovetCart");
 
     return savedCart ? JSON.parse(savedCart) : [];
   });
 
   useEffect(() => {
     localStorage.setItem(
-      "agrovetCart",
+      "headmasterCart",
       JSON.stringify(cartItems)
     );
+    localStorage.removeItem("agrovetCart");
   }, [cartItems]);
 
   const addToCart = (product, quantity = 1) => {
