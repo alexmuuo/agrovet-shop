@@ -4441,7 +4441,7 @@ def export_all_pos_reports_excel():
             branch_filter_label = "All branches"
 
         summary_rows = [
-            ["Report", "All POS Reports Export"],
+            ["Report", "Headmaster Liquors - All POS Reports Export"],
             [
                 "Generated At",
                 datetime.now().replace(microsecond=0)
@@ -4783,7 +4783,10 @@ def export_all_pos_reports_excel():
                 f"{sheet_prefix} Summary"
             )
             branch_summary_rows = [
-                ["Report", f"{branch_label} POS Summary"],
+                [
+                    "Report",
+                    f"Headmaster Liquors - {branch_label} POS Summary",
+                ],
                 ["Generated At", datetime.now().replace(microsecond=0)],
                 ["Branch ID", branch_number],
                 ["Branch", branch_label],

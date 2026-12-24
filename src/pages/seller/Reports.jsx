@@ -528,7 +528,7 @@ const exportPosReportsToExcel = async () => {
     const datePart = new Date().toISOString().slice(0, 10);
 
     link.href = downloadUrl;
-    link.download = `Agrovet_POS_Reports_${datePart}.xlsx`;
+    link.download = `Headmaster_Liquors_POS_Reports_${datePart}.xlsx`;
     document.body.appendChild(link);
     link.click();
     link.remove();
