@@ -4,7 +4,6 @@ STORE_NAME,
 STORE_TAGLINE,
 STORE_LOCATION,
 } from "../config/store";
-import { isChristmasSeason } from "../theme/season";
 
 function Home() {
 const categories = [
@@ -60,9 +59,7 @@ return ( <main className="hm-home"> <section className="hm-hero"> <div className
         <div className="col-lg-7">
           <div className="hm-eyebrow">
             <span className="hm-eyebrow-dot" />
-            {isChristmasSeason()
-              ? "MERRY CHRISTMAS · YOUR LOCAL BOTTLE STORE"
-              : "YOUR LOCAL BOTTLE STORE"}
+            YOUR LOCAL BOTTLE STORE
           </div>
 
           <h1>
@@ -278,13 +275,6 @@ return ( <main className="hm-home"> <section className="hm-hero"> <div className
           <i className="bi bi-arrow-up-right" />
         </Link>
       </div>
-
-      {isChristmasSeason() && (
-        <p className="hm-xmas-greeting">
-          🎄 Merry Christmas and a Happy New Year from all of us at{" "}
-          {STORE_NAME}. Celebrate safely and enjoy responsibly.
-        </p>
-      )}
 
       <div className="hm-footer-bottom">
         <span>
